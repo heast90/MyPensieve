@@ -31,7 +31,9 @@ import { createGatewayExtension } from "../../gateway/extension.js";
 import { isPersonaTemplate } from "../../init/persona-templates.js";
 import { captureError, withCapture } from "../../ops/index.js";
 import { loadProject } from "../../projects/loader.js";
-import { isProviderSupported } from "../../providers/factory.js";
+// ★═══ [扩展] 导入 config 注册函数 ═══★
+import { registerCustomProvidersFromConfig } from "../../providers/custom-provider-system.js";
+import { getSupportedProviders, isProviderSupported } from "../../providers/factory.js"; // ★═══ [扩展] 导入 getSupportedProviders ═══★
 import { buildRegistrationPlan, executeRegistrationPlan } from "../../providers/multi-register.js";
 import { getOllamaHost } from "../../providers/ollama.js";
 import { type SkillContext, createUnifiedExecutor } from "../../skills/executor.js";
@@ -189,9 +191,14 @@ export async function startTelegramListener(opts?: { configPath?: string }): Pro
 		return;
 	}
 
+	// ★═══ [扩展] 从 config.json 的 custom_providers 字段注册自定义 Provider ═══★
+	if (config.custom_providers && config.custom_providers.length > 0) {
+		registerCustomProvidersFromConfig(config.custom_providers);
+	}
+
 	if (!isProviderSupported(provider)) {
 		console.error(
-			`Provider '${provider}' is not supported. Supported: ollama, anthropic, openrouter, openai.`,
+			`Provider '${provider}' is not supported. Supported: ${getSupportedProviders().join(", ")}.`, // ★═══ [扩展] 动态显示可用 provider（含自定义）═══★
 		);
 		process.exitCode = 1;
 		return;

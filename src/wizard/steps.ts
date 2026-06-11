@@ -172,6 +172,7 @@ function buildConfig(state: { config: Record<string, unknown> }): Config {
 		channels: state.config.channels as Config["channels"],
 		extractor: { cron: "0 2 * * *", synthesize_after: true },
 		security: { daemon_confirm_policy: "deny" },
+		custom_providers: [],
 	};
 }
 

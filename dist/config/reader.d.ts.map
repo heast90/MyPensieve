@@ -1,0 +1,1 @@
+{"version":3,"file":"reader.d.ts","sourceRoot":"","sources":["../../src/config/reader.ts"],"names":[],"mappings":"AAEA,OAAO,EAAE,KAAK,MAAM,EAAgB,MAAM,aAAa,CAAC;AAKxD,qBAAa,eAAgB,SAAQ,KAAK;aAGxB,KAAK,CAAC,EAAE,OAAO;gBAD/B,OAAO,EAAE,MAAM,EACC,KAAK,CAAC,EAAE,OAAO,YAAA;CAKhC;AAgCD;;;;GAIG;AACH,wBAAgB,UAAU,CAAC,UAAU,GAAE,MAAoB,GAAG,MAAM,CAkDnE"}

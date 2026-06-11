@@ -5,8 +5,21 @@ import { captureError, installProcessErrorHandlers } from "../ops/index.js";
 import { dispatch } from "./router.js";
 import { checkForUpdates } from "./update-check.js";
 
+import path from "node:path";
+import { MYPENSIEVE_DIR } from "../config/paths.js";
+// ★═══ [扩展] 加载自定义 Provider 插件 ═══★
+import { loadCustomProviders } from "../providers/custom-provider-system.js";
+
 async function main(): Promise<void> {
 	installProcessErrorHandlers();
+
+	// ★═══ [扩展] 启动时自动加载 ~/.mypensieve/providers/ 下的自定义插件 ═══★
+	try {
+		const count = await loadCustomProviders(path.join(MYPENSIEVE_DIR, "providers"));
+		if (count > 0) console.log(`[mypensieve] 已加载 ${count} 个自定义 Provider 插件`);
+	} catch {
+		/* 静默失败 */
+	}
 
 	// Fire-and-forget update check (non-blocking, 3s timeout, 24h cache)
 	checkForUpdates().catch(() => {});

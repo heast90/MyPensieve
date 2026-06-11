@@ -135,6 +135,33 @@ export const SecuritySchema = z.object({
 
 export type SecurityConfig = z.infer<typeof SecuritySchema>;
 
+// ★═══ [扩展] 自定义 Provider 配置项 ═══★
+
+/**
+ * 单个自定义 Provider 的配置格式。
+ * 适用于任何 OpenAI 兼容 API 的服务。
+ */
+export const CustomProviderEntrySchema = z.object({
+	/** Provider 名称，用于 config 中的 "provider/modelId" 格式 */
+	name: z.string().min(1),
+	/** API 基础地址，如 "https://api.deepseek.com/v1" */
+	baseUrl: z.string().url(),
+	/** API 格式，默认 "openai-completions" */
+	api: z.string().default("openai-completions"),
+	/** 模型 ID 列表，如 ["deepseek-chat", "deepseek-coder"] */
+	models: z.array(z.string()).min(1),
+	/** 上下文窗口大小（默认 128000） */
+	contextWindow: z.number().int().positive().default(128_000),
+	/** 最大输出 token（默认 32768） */
+	maxTokens: z.number().int().positive().default(32_768),
+	/** 是否为推理模型（如 o1, deepseek-reasoner） */
+	reasoning: z.boolean().default(false),
+	/** 额外 HTTP 请求头（可选） */
+	extraHeaders: z.record(z.string(), z.string()).optional(),
+});
+
+export type CustomProviderEntry = z.infer<typeof CustomProviderEntrySchema>;
+
 // --- Top-level config ---
 
 export const ConfigSchema = z.object({
@@ -166,6 +193,8 @@ export const ConfigSchema = z.object({
 	channels: ChannelsSchema.default({}),
 	extractor: ExtractorSchema.default({ cron: "0 2 * * *", synthesize_after: true }),
 	security: SecuritySchema.default({ daemon_confirm_policy: "deny" }),
+	// ★═══ [扩展] 自定义 Provider 列表 ═══★
+	custom_providers: z.array(CustomProviderEntrySchema).default([]),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

@@ -13,6 +13,12 @@ import { openaiComplete } from "./openai-complete.js";
 import { openrouterComplete } from "./openrouter-complete.js";
 import { readProviderApiKey } from "./secrets.js";
 
+// ★═══ [扩展] 导入自定义 CompleteFn 系统 ═══★
+import {
+	registerCustomCompleteFn as _registerCustomComplete,
+	buildCompleteFnWithFallback,
+} from "./custom-provider-system.js";
+
 export class UnsupportedExtractorProviderError extends Error {
 	constructor(public readonly provider: string) {
 		super(
@@ -27,59 +33,54 @@ export class UnsupportedExtractorProviderError extends Error {
  * providers are resolved ONCE here (fail-fast if missing) and captured in the
  * returned closure, so a missing key surfaces a single error rather than N
  * per-session failures during an extraction run.
+ *
+ * ★═══ [扩展] 现在也支持通过 registerCustomCompleteFn 注册的自定义 provider ═══★
  */
 export function buildCompleteFn(provider: string): CompleteFn {
-	switch (provider) {
-		case "ollama":
-			return async (a) => {
-				const r = await ollamaComplete({
-					model: a.model,
-					system: a.system,
-					prompt: a.prompt,
-					json: true,
-				});
-				return { ok: r.ok, text: r.text, error: r.error };
-			};
-		case "anthropic": {
-			const key = readProviderApiKey("anthropic");
-			return async (a) => {
-				const r = await anthropicComplete({
-					apiKey: key,
-					model: a.model,
-					system: a.system,
-					prompt: a.prompt,
-					json: true,
-				});
-				return { ok: r.ok, text: r.text, error: r.error };
-			};
+	// 内置 provider 的构建逻辑（作为回调传给扩展系统）
+	const builtinBuild = (p: string): CompleteFn | null => {
+		switch (p) {
+			case "ollama":
+				return (a) =>
+					ollamaComplete({ model: a.model, system: a.system, prompt: a.prompt, json: true });
+			case "anthropic":
+				return (a) =>
+					anthropicComplete({
+						apiKey: readProviderApiKey("anthropic"),
+						model: a.model,
+						system: a.system,
+						prompt: a.prompt,
+						json: true,
+					});
+			case "openai":
+				return (a) =>
+					openaiComplete({
+						apiKey: readProviderApiKey("openai"),
+						model: a.model,
+						system: a.system,
+						prompt: a.prompt,
+						json: true,
+					});
+			case "openrouter":
+				return (a) =>
+					openrouterComplete({
+						apiKey: readProviderApiKey("openrouter"),
+						model: a.model,
+						system: a.system,
+						prompt: a.prompt,
+						json: true,
+					});
+			default:
+				return null;
 		}
-		case "openai": {
-			const key = readProviderApiKey("openai");
-			return async (a) => {
-				const r = await openaiComplete({
-					apiKey: key,
-					model: a.model,
-					system: a.system,
-					prompt: a.prompt,
-					json: true,
-				});
-				return { ok: r.ok, text: r.text, error: r.error };
-			};
-		}
-		case "openrouter": {
-			const key = readProviderApiKey("openrouter");
-			return async (a) => {
-				const r = await openrouterComplete({
-					apiKey: key,
-					model: a.model,
-					system: a.system,
-					prompt: a.prompt,
-					json: true,
-				});
-				return { ok: r.ok, text: r.text, error: r.error };
-			};
-		}
-		default:
-			throw new UnsupportedExtractorProviderError(provider);
-	}
+	};
+
+	// ★═══ [扩展] 先查内置，再查自定义 ═══★
+	const fn = buildCompleteFnWithFallback(provider, builtinBuild, readProviderApiKey);
+	if (fn) return fn;
+
+	throw new UnsupportedExtractorProviderError(provider);
 }
+
+// ★═══ [扩展] 导出自定义 CompleteFn 注册函数 ═══★
+export const registerCustomCompleteFn = _registerCustomComplete;

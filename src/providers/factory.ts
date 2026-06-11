@@ -5,6 +5,14 @@ import { registerOpenAIProvider } from "./openai.js";
 import { registerOpenRouterProvider } from "./openrouter.js";
 import type { RegisterProviderFn } from "./types.js";
 
+// ★═══ [扩展] 导入自定义 Provider 系统 ═══★
+import {
+	registerProviderWithModels as _customRegister,
+	getSupportedProviders as _getCustomSupported,
+	isProviderSupported as _isCustomSupported,
+	registerCustomProvider as _registerCustom,
+} from "./custom-provider-system.js";
+
 /**
  * Supported provider names. Adding a new provider means:
  * 1. Create src/providers/{name}.ts with a RegisterProviderFn export
@@ -62,18 +70,34 @@ export function registerProviderWithModels(
 	modelIds: string[],
 	apiKey: string,
 ): void {
-	const registrar = REGISTRARS[name];
-	if (!registrar) {
-		throw new Error(
-			`Unknown provider '${name}'. Supported providers: ${SUPPORTED_PROVIDERS.join(", ")}`,
-		);
-	}
-	registrar({ registry, modelIds, apiKey });
+	// ★═══ [扩展] 先查内置注册表，若未找到则查自定义注册表 ═══★
+	if (_customRegister(name, REGISTRARS, registry, modelIds, apiKey)) return;
+
+	throw new Error(
+		`Unknown provider '${name}'. Supported providers: ${getSupportedProviders().join(", ")}`,
+	);
 }
 
 /**
  * Check whether a provider name is supported.
  */
 export function isProviderSupported(name: string): name is SupportedProvider {
-	return (SUPPORTED_PROVIDERS as readonly string[]).includes(name);
+	// ★═══ [扩展] 同时检查内置 provider 和自定义 provider ═══★
+	return _isCustomSupported(name, SUPPORTED_PROVIDERS);
 }
+
+// ★═══ [扩展] 以下两个函数是新增的，供外部调用 ═══★
+
+/**
+ * Get the full list of supported provider names (built-in + custom).
+ * [扩展] 新增函数
+ */
+export function getSupportedProviders(): string[] {
+	return _getCustomSupported(SUPPORTED_PROVIDERS);
+}
+
+/**
+ * Register a custom provider at runtime.
+ * [扩展] 新增函数，透传至自定义系统
+ */
+export const registerCustomProvider = _registerCustom;

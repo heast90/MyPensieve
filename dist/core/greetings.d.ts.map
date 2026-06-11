@@ -1,0 +1,1 @@
+{"version":3,"file":"greetings.d.ts","sourceRoot":"","sources":["../../src/core/greetings.ts"],"names":[],"mappings":"AAoBA,MAAM,MAAM,eAAe,GAAG,MAAM,CAAC,MAAM,EAAE,MAAM,EAAE,CAAC,CAAC;AAIvD;;;GAGG;AACH,wBAAgB,aAAa,IAAI,eAAe,CAmB/C;AAED;;;;;GAKG;AACH,wBAAgB,YAAY,CAAC,WAAW,EAAE,MAAM,EAAE,SAAS,CAAC,EAAE,MAAM,GAAG,MAAM,GAAG,IAAI,CASnF"}
